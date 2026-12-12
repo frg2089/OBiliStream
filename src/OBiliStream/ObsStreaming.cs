@@ -13,23 +13,23 @@ internal static class ObsStreaming
         if (ObsFrontend.StreamingActive)
             throw new InvalidOperationException("OBS 当前已经在推流。");
 
-        using Data settings = Data.Create();
+        using var settings = Data.Create();
         settings.SetString("server", server);
         settings.SetString("key", key);
 
-        var service = ObsFrontend.StreamingService;
-        if (service.IsInvalid)
-            throw new InvalidOperationException("OBS 当前没有可用的推流服务。");
+        using Service service = new("rtmp_custom", "bililive", settings, Data.Null, true);
 
         service.Update(settings);
         ObsFrontend.StreamingService = service;
+        ObsFrontend.SaveStreamingService();
         ObsFrontend.StreamingStart();
     }
 
     public static void Stop()
     {
-        if (ObsFrontend.StreamingActive)
-            ObsFrontend.StreamingStop();
+        if (!ObsFrontend.StreamingActive)
+            return;
 
+        ObsFrontend.StreamingStop();
     }
 }

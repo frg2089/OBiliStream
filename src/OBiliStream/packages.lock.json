@@ -8,23 +8,20 @@
         "resolved": "11.0.1",
         "contentHash": "ip8/LkbVXCEuHXMQnySmDfEk0ggxwmpE91sv5gyiDr0V9YHocO2Sy0GqrT6RYunyuIMpIjse5To5t3mom8NtSg=="
       },
+      "Net.Codecrete.QrCodeGenerator": {
+        "type": "Direct",
+        "requested": "[3.2.1, )",
+        "resolved": "3.2.1",
+        "contentHash": "MLseDo4x2T8+7gbXDt5vLjC4b6v4SavtrwoM+adKjlicnTHAqII4zAWy8VL5D94oB3VA8qz7bvMyOxfVLJnARg=="
+      },
       "OBSharp.Sdk": {
         "type": "Direct",
-        "requested": "[0.0.1-alpha.8, )",
-        "resolved": "0.0.1-alpha.8",
-        "contentHash": "f/tbl2E+WOsa9eZJIZedE5ZOu2FwLk5QwWe0Hgvb/Fl3K+fxkNhGz91iijpRXsvLMyCRH56lyDd///85hqCkDA==",
+        "requested": "[0.0.1-alpha.9, )",
+        "resolved": "0.0.1-alpha.9",
+        "contentHash": "nGeSLB49mVb3BfZMx6ox1w3FQIouQiiiOTeF7ieOtM7smIus52q3kR2g6D1mSLwhobPLbDyUbTpndzCYhXj4+w==",
         "dependencies": {
-          "OBSharp.Interop.OBS": "0.0.1-alpha.10",
-          "OBSharp.Interop.QT": "0.0.1-alpha.10"
-        }
-      },
-      "QRCoder": {
-        "type": "Direct",
-        "requested": "[1.9.0, )",
-        "resolved": "1.9.0",
-        "contentHash": "5hLj/PNkFnIcSk9VOJzhBgspByhSkBtF0tAJpWyLOXqZ0c2WE2H8YTWEEOArLkjwXZh5LHfpoqjDwomrJq0mGA==",
-        "dependencies": {
-          "System.Drawing.Common": "6.0.0"
+          "OBSharp.Interop.OBS": "0.0.1-alpha.11",
+          "OBSharp.Interop.QT": "0.0.1-alpha.11"
         }
       },
       "Microsoft.Extensions.Configuration": {
@@ -70,28 +67,15 @@
           "Microsoft.Extensions.Configuration.Binder": "11.0.1"
         }
       },
-      "Microsoft.Win32.SystemEvents": {
-        "type": "Transitive",
-        "resolved": "6.0.0",
-        "contentHash": "hqTM5628jSsQiv+HGpiq3WKBl2c8v1KZfby2J6Pr7pEPlK9waPdgEO6b8A/+/xn/yZ9ulv8HuqK71ONy2tg67A=="
-      },
       "OBSharp.Interop.OBS": {
         "type": "Transitive",
-        "resolved": "0.0.1-alpha.10",
-        "contentHash": "OA+BGFbUTviRyayVFaXFs6Qq2IjboLNKVRkHHd0yb/DN4FXvMh3vaNC8lDS+5UnfF9MI3NRdbcxnW00WoyUXww=="
+        "resolved": "0.0.1-alpha.11",
+        "contentHash": "BmMElCjS9Pp6WqItKuTTaflUyaRU36bd5JB5+6NmLgZWKdbefUeNkF7L4eC8q3Qj0cxS9jLSaqVeSTmjnR8K0w=="
       },
       "OBSharp.Interop.Qt": {
         "type": "Transitive",
-        "resolved": "0.0.1-alpha.10",
-        "contentHash": "pwUuRQHGQb8x2a0UKXXi8gU9mv5wIYNkLyjqMLt1mPaGG+9bc5DVpJl8mC8EWT14ksJaUN6nvX9uFVxTKzJUcA=="
-      },
-      "System.Drawing.Common": {
-        "type": "Transitive",
-        "resolved": "6.0.0",
-        "contentHash": "NfuoKUiP2nUWwKZN6twGqXioIe1zVD0RIj2t976A+czLHr2nY454RwwXs6JU9Htc6mwqL6Dn/nEL3dpVf2jOhg==",
-        "dependencies": {
-          "Microsoft.Win32.SystemEvents": "6.0.0"
-        }
+        "resolved": "0.0.1-alpha.11",
+        "contentHash": "G180qvgg7QYdTAbBKruEhMBIOMv55mzaTO/W30ZMQMtWuxn44W2Uj4/Z3g0o2XXU1cxt/U0TRcqpeAAVQCBR7w=="
       },
       "obilistream.biliapi": {
         "type": "Project",

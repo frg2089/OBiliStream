@@ -102,7 +102,7 @@ internal static unsafe class BiliLive
     private static nint CreateStringList(params string[] values)
     {
         nint result = Marshal.AllocHGlobal((values.Length + 1) * nint.Size);
-        for (var index = 0; index < values.Length; index++)
+        for (int index = 0; index < values.Length; index++)
             Marshal.WriteIntPtr(result, index * nint.Size, Marshal.StringToCoTaskMemUTF8(values[index]));
         Marshal.WriteIntPtr(result, values.Length * nint.Size, 0);
         return result;
@@ -110,11 +110,13 @@ internal static unsafe class BiliLive
 
     private static nint CreateResolutions()
     {
+        Span<int> span = [1920, 1080, 1280, 720, 854, 480];
+        MemoryMarshal.Cast<int, ServiceResolution>(span);
         nint result = Marshal.AllocHGlobal(3 * sizeof(int) * 2);
-        ServiceResolution* resolutions = (ServiceResolution*)result;
-        resolutions[0] = new() { cx = 1920, cy = 1080 };
-        resolutions[1] = new() { cx = 1280, cy = 720 };
-        resolutions[2] = new() { cx = 854, cy = 480 };
+
+        fixed (void* ptr = span)
+            Buffer.MemoryCopy(ptr, (void*)result, span.Length * sizeof(int), span.Length * sizeof(int));
+
         return result;
     }
 

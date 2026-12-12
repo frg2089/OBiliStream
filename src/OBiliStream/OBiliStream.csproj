@@ -9,10 +9,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="OBSharp.Sdk"
-                      ExcludeAssets="runtime"
-                      PrivateAssets="all" />
-    <PackageReference Include="QRCoder" />
+    <PackageReference Include="Net.Codecrete.QrCodeGenerator" />
+    <PackageReference Include="OBSharp.Sdk" ExcludeAssets="runtime" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
