@@ -1,0 +1,117 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: read
+
+defaults:
+  run:
+    shell: pwsh
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+
+jobs:
+  # 插件是纯托管程序集（产物为 OBiliStream.cil），不需要按 RID 构建。
+  build:
+    name: 构建插件
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.gitversion.outputs.SemVer }}
+      short: ${{ steps.gitversion.outputs.MajorMinorPatch }}
+    steps:
+      - name: 签出仓库
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: 配置 .Net 环境
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: ./global.json
+
+      - name: 配置 NuGet 源
+        run: |
+          dotnet nuget update source OBSharp `
+            --username "github-actions[bot]" `
+            --password "${{ github.token }}" `
+            --store-password-in-clear-text
+
+      - name: 恢复本地工具
+        run: dotnet tool restore
+
+      - name: 生成版本文件
+        id: gitversion
+        run: |
+          "### Version Information" >> $env:GITHUB_STEP_SUMMARY
+          '```' >> $env:GITHUB_STEP_SUMMARY
+          $Version = dotnet tool run gitver | ConvertFrom-Json
+          $Version >> $env:GITHUB_STEP_SUMMARY
+          '```' >> $env:GITHUB_STEP_SUMMARY
+          @"
+          <Project>
+            <PropertyGroup>
+              <Version>$($Version.SemVer)</Version>
+              <VersionPrefix>$($Version.MajorMinorPatch)</VersionPrefix>
+              <VersionSuffix>$($Version.PreReleaseTag)</VersionSuffix>
+              <PackageVersion>$($Version.FullSemVer)</PackageVersion>
+              <InformationalVersion>$($Version.InformationalVersion)</InformationalVersion>
+              <AssemblyVersion>$($Version.AssemblySemVer)</AssemblyVersion>
+              <FileVersion>$($Version.AssemblyFileSemVer)</FileVersion>
+              <RepositoryBranch>$($Version.Branch)</RepositoryBranch>
+              <RepositoryCommit>$($Version.Sha)</RepositoryCommit>
+            </PropertyGroup>
+          </Project>
+          "@ | Set-Content Directory.Version.props -Encoding utf8
+
+          Write-Output "SemVer=$($Version.SemVer)" >> $env:GITHUB_OUTPUT
+          Write-Output "MajorMinorPatch=$($Version.MajorMinorPatch)" >> $env:GITHUB_OUTPUT
+
+      - name: 还原依赖
+        run: dotnet restore --graph --artifacts-path artifacts
+
+      - name: 构建
+        run: dotnet build --graph --artifacts-path artifacts --configuration Release --no-restore
+
+      - name: 发布插件
+        run: dotnet publish --graph --artifacts-path artifacts --configuration Release --no-restore --no-build
+
+      - name: 上传插件
+        uses: actions/upload-artifact@v7
+        with:
+          name: OBiliStream
+          path: artifacts/publish/OBiliStream/release/
+          if-no-files-found: error
+
+  release:
+    name: 发布
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: 下载插件
+        uses: actions/download-artifact@v8
+        with:
+          name: OBiliStream
+          path: OBiliStream/
+
+      - name: 打包
+        run: Compress-Archive -Path "OBiliStream/*" -DestinationPath "OBiliStream-${{ needs.build.outputs.version }}.zip"
+
+      - name: 创建 GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: OBiliStream-*.zip
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref, '-') }}
