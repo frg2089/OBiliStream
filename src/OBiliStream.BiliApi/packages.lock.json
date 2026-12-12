@@ -1,0 +1,66 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net11.0": {
+      "Microsoft.Extensions.Http": {
+        "type": "Direct",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "SMPPdEXL6vrJIsnK7ZJ2y86MFAWidiUKvEFv12s9YrcYoHtPg+nx9Ud12WUSfsOMPGY778D9hxjsGoX0KKbrig==",
+        "dependencies": {
+          "Microsoft.Extensions.Diagnostics": "11.0.1",
+          "Microsoft.Extensions.Logging": "11.0.1"
+        }
+      },
+      "Microsoft.NET.ILLink.Tasks": {
+        "type": "Direct",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "ip8/LkbVXCEuHXMQnySmDfEk0ggxwmpE91sv5gyiDr0V9YHocO2Sy0GqrT6RYunyuIMpIjse5To5t3mom8NtSg=="
+      },
+      "Microsoft.Extensions.Configuration": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "/VjBdcu01co8cRUu3MUcuqMSSXQzE03eP1r4awWVvMnuF9e8JLcEz+80NowgNtYXH4tkXM8Iqsa4onUueQq/DA=="
+      },
+      "Microsoft.Extensions.Configuration.Binder": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "H3EzAXLouOgHWykxMOhZso9g4+VR1nn/Wut0xzNerVdNDtaypiIFw6lCV+mChstHLv09LMvrtAV93VRRj2HPSw==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration": "11.0.1"
+        }
+      },
+      "Microsoft.Extensions.DependencyInjection": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "jP60yZEsYAVbGHSGHF8oi/QBdDo+X1D0iH21/19Wv5BcUxhCILwjNS3qMAn+IDLiAceN9wXCvBx1VWUaT6Z4YQ=="
+      },
+      "Microsoft.Extensions.Diagnostics": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "Il0fR2QKoHk06YPID/TXaAeEl4G47tENOjYaDQjeqHnIn2msZlB+G6rmskrCUCVgVy2ip75M7KhWfd36hUgDFg==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration": "11.0.1",
+          "Microsoft.Extensions.Options.ConfigurationExtensions": "11.0.1"
+        }
+      },
+      "Microsoft.Extensions.Logging": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "nhyQtnOfPUumnAzPRRHLUFh9IbKMdjpFnJNVxwTA3k8Z8jgMMb7eUGPNyQgwDwMop+UQUPyuo1D7au4hZYqrPQ==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection": "11.0.1"
+        }
+      },
+      "Microsoft.Extensions.Options.ConfigurationExtensions": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "lUDBVPCPaLANlCJ9HUk/NuifUgzLMF/OpJTnrrY3Dzp4xBZXRKjBDYgEIzdLeFzLtSLdnH/9GK886WdkuZ1HqA==",
+        "dependencies": {
+          "Microsoft.Extensions.Configuration.Binder": "11.0.1"
+        }
+      }
+    }
+  }
+}

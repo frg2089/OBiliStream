@@ -35,6 +35,23 @@ public static class BiliLiveRoomInfoApi
                 cancellationToken);
 
         /// <summary>
+        /// 获取当前登录用户自己的直播间信息。
+        /// </summary>
+        /// <exception cref="BiliApiResultException">未登录，或当前用户没有直播间。</exception>
+        public async Task<LiveRoomInfoData> GetMyRoomInfoAsync(CancellationToken cancellationToken = default)
+        {
+            var user = await client.GetNavigationUserInfoAsync(cancellationToken);
+            if (!user.IsLogin)
+                throw new BiliApiException("请先登录 B 站账号。");
+
+            var room = await client.GetInfoByMidAsync(user.Mid, cancellationToken);
+            if (room.Roomid <= 0)
+                throw new BiliApiException("当前 B 站账号没有直播间。");
+
+            return await client.GetInfoAsync(room.Roomid, cancellationToken);
+        }
+
+        /// <summary>
         /// 获取房间页初始化信息。
         /// </summary>
         /// <param name="roomId">直播间号，短号亦可。</param>

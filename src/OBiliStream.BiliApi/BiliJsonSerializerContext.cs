@@ -76,4 +76,6 @@ namespace OBiliStream.BiliApi;
 [JsonSerializable(typeof(UserRelationStat))]
 [JsonSerializable(typeof(NavigationUserInfo))]
 [JsonSerializable(typeof(NavigationStat))]
+[JsonSerializable(typeof(BiliPassportQRCodeData))]
+[JsonSerializable(typeof(BiliQRCodeLoginStatusData))]
 public partial class BiliJsonSerializerContext : JsonSerializerContext;
