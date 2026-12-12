@@ -9,4 +9,5 @@
     <File Path="nuget.config" />
   </Folder>
   <Project Path="src/OBiliStream.BiliApi/OBiliStream.BiliApi.csproj" />
+  <Project Path="src/OBiliStream/OBiliStream.csproj" />
 </Solution>
