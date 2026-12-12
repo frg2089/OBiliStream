@@ -17,7 +17,7 @@ namespace OBiliStream.BiliApi;
 /// <see cref="HttpClient"/> 由构造函数注入，连接池、默认请求头与请求处理器由注册扩展配置。
 /// 配置从 <see cref="IOptions{TOptions}"/> 读取。
 /// </remarks>
-public sealed partial class BiliApiClient(HttpClient httpClient, BiliCookieHolder cookieHolder, IOptions<BiliApiClientOptions> options, ILogger<BiliApiClient> logger)
+public sealed partial class BiliApiClient(HttpClient client, BiliCookieHolder cookieHolder, IOptions<BiliApiClientOptions> options, ILogger<BiliApiClient> logger)
 {
     private const string NavUrl = "https://api.bilibili.com/x/web-interface/nav";
 
@@ -34,6 +34,8 @@ public sealed partial class BiliApiClient(HttpClient httpClient, BiliCookieHolde
     private readonly Lock _wbiKeysGate = new();
     private (string ImgKey, string SubKey)? _wbiKeys;
     private DateOnly _wbiKeysDate;
+
+    public HttpClient Client => client;
 
     /// <summary>
     /// 与主处理器共用的 Cookie 容器。
@@ -78,7 +80,7 @@ public sealed partial class BiliApiClient(HttpClient httpClient, BiliCookieHolde
         JsonElement json;
         try
         {
-            using var response = await httpClient.SendAsync(requestToSend, cancellationToken);
+            using var response = await client.SendAsync(requestToSend, cancellationToken);
 
             EnsureSuccessStatusCode(response);
 
@@ -297,7 +299,7 @@ public sealed partial class BiliApiClient(HttpClient httpClient, BiliCookieHolde
                 return cached;
         }
 
-        using var response = await httpClient.SendAsync(new(HttpMethod.Get, NavUrl), cancellationToken);
+        using var response = await client.SendAsync(new(HttpMethod.Get, NavUrl), cancellationToken);
         EnsureSuccessStatusCode(response);
         var json = await ReadJsonAsync(response, cancellationToken);
 
