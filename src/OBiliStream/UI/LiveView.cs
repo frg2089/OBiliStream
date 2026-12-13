@@ -14,14 +14,11 @@ namespace OBiliStream.UI;
 public sealed partial class LiveView(
     BiliApiClient client,
     IObsStreamingService streaming,
+    FaceAuthDialog faceAuthDialog,
     ILogger<LiveView> logger) : ViewBase
 {
-    private const int HorizontalMargin = 24;
-    private const int ReservedHeight = 96;
-
     private QVBoxLayout? _layout;
     private QLabel? _label;
-    private QLabel? _image;
     private QPushButton? _button;
 
     private long _roomId;
@@ -37,18 +34,40 @@ public sealed partial class LiveView(
         // 作为 Dock 的内容根节点，不挂到 OBS 主窗口，否则会被当成普通子窗口。
         Widget = new(QWidget.Null, QFlags.Zero, false);
         _layout = new(Widget, false);
+
         _label = new("正在检查直播间状态…", Widget, QFlags.Zero, false)
         {
             WordWrap = true
         };
-        _image = new(Widget, QFlags.Zero, false);
-        _image.As<QWidget>().Hide();
+        _label.As<QWidget>().SetStyleSheet("font-size: 13px; font-weight: 600; padding: 6px 4px;");
+
         _button = new("开始直播", Widget, false);
+        _button.As<QWidget>().SetStyleSheet("""
+            QPushButton {
+                background-color: #FB7299;
+                color: #FFFFFF;
+                border: none;
+                border-radius: 6px;
+                padding: 8px 16px;
+                font-size: 13px;
+                font-weight: 600;
+                min-height: 20px;
+            }
+            QPushButton:hover {
+                background-color: #FC8BAB;
+            }
+            QPushButton:pressed {
+                background-color: #E55A82;
+            }
+            QPushButton:disabled {
+                background-color: #555555;
+                color: #999999;
+            }
+            """);
         _button.As<QWidget>().SetEnabled(false);
         _button.As<QAbstractButton>().Clicked += OnButtonClicked;
 
         _layout.As<QLayout>().AddWidget(_label.As<QWidget>());
-        _layout.As<QLayout>().AddWidget(_image.As<QWidget>());
         _layout.As<QLayout>().AddWidget(_button.As<QWidget>());
 
         await RefreshStatusAsync();
@@ -60,11 +79,9 @@ public sealed partial class LiveView(
     public async Task RefreshStatusAsync()
     {
         Debug.Assert(_label is not null);
-        Debug.Assert(_image is not null);
         Debug.Assert(_button is not null);
 
         var room = await FetchRoomInfoAsync();
-        _image.As<QWidget>().Hide();
 
         if (room is null)
         {
@@ -86,11 +103,9 @@ public sealed partial class LiveView(
     private async void OnButtonClicked(object? sender, QAbstractButtonClickedEventArgs e)
     {
         Debug.Assert(_label is not null);
-        Debug.Assert(_image is not null);
         Debug.Assert(_button is not null);
 
         _button.As<QWidget>().SetEnabled(false);
-        _image.As<QWidget>().Hide();
         bool biliLiveStarted = false;
         try
         {
@@ -160,9 +175,7 @@ public sealed partial class LiveView(
 
     private void ShowFaceAuthentication(BiliApiResultException exception)
     {
-        Debug.Assert(Widget is not null);
         Debug.Assert(_label is not null);
-        Debug.Assert(_image is not null);
         Debug.Assert(_button is not null);
 
         try
@@ -174,9 +187,8 @@ public sealed partial class LiveView(
                 return;
             }
 
-            int size = QrCodeHelper.GetSquareSize(Widget, HorizontalMargin, ReservedHeight);
-            QrCodeHelper.ShowQrCode(_image, url, size);
-            _label.SetText("目标分区需要人脸认证，请使用哔哩哔哩 App 扫码完成认证后重试。");
+            faceAuthDialog.Show(url);
+            _label.SetText("目标分区需要人脸认证，请在弹出窗口中扫码完成认证后重试。");
             _button.As<QAbstractButton>().SetText("开始直播");
         }
         catch (Exception parseException)
@@ -213,8 +225,6 @@ public sealed partial class LiveView(
                 _button = null;
             }
 
-            _image?.Dispose();
-            _image = null;
             _label?.Dispose();
             _label = null;
             _layout?.Dispose();

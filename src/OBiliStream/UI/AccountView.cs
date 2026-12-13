@@ -13,8 +13,8 @@ namespace OBiliStream.UI;
 
 public sealed partial class AccountView(BiliApiClient client, ILogger<AccountView> logger) : ViewBase
 {
-    private const int HorizontalMargin = 24;
-    private const int ReservedHeight = 24 + 32;
+    private const int AvatarSize = 96;
+    private const int QrCodeSize = 200;
 
     private QVBoxLayout? _layout;
     private QLabel? _label;
@@ -37,7 +37,11 @@ public sealed partial class AccountView(BiliApiClient client, ILogger<AccountVie
         {
             WordWrap = true
         };
+        _label.As<QWidget>().SetStyleSheet("font-size: 14px; font-weight: 600; padding: 8px 4px;");
+
         _image = new(Widget, QFlags.Zero, false);
+        _image.As<QWidget>().SetStyleSheet("border-radius: 8px; padding: 4px;");
+        _image.As<QWidget>().Hide();
 
         _layout.As<QLayout>().AddWidget(_label.As<QWidget>());
         _layout.As<QLayout>().AddWidget(_image.As<QWidget>());
@@ -53,19 +57,18 @@ public sealed partial class AccountView(BiliApiClient client, ILogger<AccountVie
 
         try
         {
-            int size = QrCodeHelper.GetSquareSize(Widget, HorizontalMargin, ReservedHeight);
             var user = await FetchSignInStatusAsync();
             if (user is { IsLogin: true })
             {
                 LogUserSignedIn(user.UserName, user.Mid);
                 _label.SetText($"已登录：{user.UserName}（UID {user.Mid}）");
-                await ShowAvatarAsync(user.Face, size);
+                await ShowAvatarAsync(user.Face, AvatarSize);
                 return;
             }
 
             LogUserNotSignedIn();
             _label.SetText(user is null ? "无法获取登录状态" : "尚未登录");
-            await LoginByQrCodeAsync(size);
+            await LoginByQrCodeAsync(QrCodeSize);
 
             // 登录成功后重新读取用户信息，再通知其他视图。
             await StartStatusMachineAsync();

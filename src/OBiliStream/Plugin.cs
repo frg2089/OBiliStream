@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -27,6 +27,7 @@ public sealed partial class OBiliStreamPlugin(
         builder.Services.AddSingleton<IObsStreamingService, ObsStreamingService>();
         builder.Services.AddSingleton<AccountView>();
         builder.Services.AddSingleton<LiveView>();
+        builder.Services.AddSingleton<FaceAuthDialog>();
         builder.Services.AddSingleton<SettingsWindow>();
         builder.Services.AddSingleton<LiveDock>();
         builder.Services.AddBiliApiClient();
