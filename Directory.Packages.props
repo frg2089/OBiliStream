@@ -7,6 +7,6 @@
   <ItemGroup>
     <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.1" />
     <PackageVersion Include="Net.Codecrete.QrCodeGenerator" Version="3.2.1" />
-    <PackageVersion Include="OBSharp.Sdk" Version="0.0.1-alpha.9" />
+    <PackageVersion Include="OBSharp.Sdk" Version="0.0.1-alpha.10" />
   </ItemGroup>
 </Project>

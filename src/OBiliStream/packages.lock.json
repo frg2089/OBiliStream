@@ -16,12 +16,12 @@
       },
       "OBSharp.Sdk": {
         "type": "Direct",
-        "requested": "[0.0.1-alpha.9, )",
-        "resolved": "0.0.1-alpha.9",
-        "contentHash": "nGeSLB49mVb3BfZMx6ox1w3FQIouQiiiOTeF7ieOtM7smIus52q3kR2g6D1mSLwhobPLbDyUbTpndzCYhXj4+w==",
+        "requested": "[0.0.1-alpha.10, )",
+        "resolved": "0.0.1-alpha.10",
+        "contentHash": "m6pOjIrq+Dfzr7D+zagl2Hwd81WOLoih0CGm3yLDb5xkwaI6ZL3Utme7ASEX9cvmadK2Tm5PikM12e5iPRhn8A==",
         "dependencies": {
-          "OBSharp.Interop.OBS": "0.0.1-alpha.11",
-          "OBSharp.Interop.QT": "0.0.1-alpha.11"
+          "OBSharp.Interop.OBS": "0.0.1-alpha.12",
+          "OBSharp.Interop.QT": "0.0.1-alpha.12"
         }
       },
       "Microsoft.Extensions.Configuration": {
@@ -69,13 +69,13 @@
       },
       "OBSharp.Interop.OBS": {
         "type": "Transitive",
-        "resolved": "0.0.1-alpha.11",
-        "contentHash": "BmMElCjS9Pp6WqItKuTTaflUyaRU36bd5JB5+6NmLgZWKdbefUeNkF7L4eC8q3Qj0cxS9jLSaqVeSTmjnR8K0w=="
+        "resolved": "0.0.1-alpha.12",
+        "contentHash": "qaVOWpfOaU33c6fFma3Urq11DIE/ZL+AlY9aG3tvu/eURyGfBbCc/dc25pfU89CFbl7Yhcras6PYtjTWVNkBJw=="
       },
       "OBSharp.Interop.Qt": {
         "type": "Transitive",
-        "resolved": "0.0.1-alpha.11",
-        "contentHash": "G180qvgg7QYdTAbBKruEhMBIOMv55mzaTO/W30ZMQMtWuxn44W2Uj4/Z3g0o2XXU1cxt/U0TRcqpeAAVQCBR7w=="
+        "resolved": "0.0.1-alpha.12",
+        "contentHash": "bqZmFlkiVHxtLDnkTJjSQb2mG4HCeGiIom/2APQ7+uHZ1G1edXeNHll3+2fJtsmf6xyp9HZw5ROa1uBXUfMnvw=="
       },
       "obilistream.biliapi": {
         "type": "Project",
