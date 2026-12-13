@@ -1,4 +1,3 @@
-using System.Buffers.Text;
 using System.Diagnostics;
 
 using Microsoft.Extensions.Logging;
@@ -61,8 +60,8 @@ public sealed partial class AccountView(BiliApiClient client, ILogger<AccountVie
             if (user is { IsLogin: true })
             {
                 LogUserSignedIn(user.UserName, user.Mid);
-                _label.SetText($"已登录：{user.UserName}（UID {user.Mid}）");
-                await ShowAvatarAsync(user.Face, AvatarSize);
+                _label.SetText($"已登录：{user.UserName}");
+                await QrCodeHelper.ShowAvatarAsync(_image, client.Client, user.Face, AvatarSize, logger);
                 return;
             }
 
@@ -109,35 +108,6 @@ public sealed partial class AccountView(BiliApiClient client, ILogger<AccountVie
                 default:
                     throw new InvalidOperationException(response.Message ?? "二维码登录失败或已过期。");
             }
-        }
-    }
-
-    private async Task ShowAvatarAsync(string? face, int size)
-    {
-        Debug.Assert(_image is not null);
-        if (string.IsNullOrWhiteSpace(face))
-        {
-            _image.SetText(string.Empty);
-            return;
-        }
-
-        try
-        {
-            using var response = await client.Client.GetAsync(face);
-            response.EnsureSuccessStatusCode();
-            string mediaType = response.Content.Headers.ContentType?.MediaType ?? "image/png";
-            if (mediaType.StartsWith("image/", StringComparison.OrdinalIgnoreCase) is not true)
-                throw new InvalidOperationException("响应内容不是图片");
-
-            string base64 = Base64.EncodeToString(await response.Content.ReadAsByteArrayAsync());
-            _image.As<QWidget>().SetFixedSize(size, size);
-            _image.SetText($"<img width=\"{size}\" height=\"{size}\" src=\"data:{mediaType};base64,{base64}\" />");
-            _image.As<QWidget>().Show();
-        }
-        catch (Exception ex)
-        {
-            LogAvatarLoadFailed(ex);
-            _image.SetText(string.Empty);
         }
     }
 
@@ -193,7 +163,4 @@ public sealed partial class AccountView(BiliApiClient client, ILogger<AccountVie
 
     [LoggerMessage(Level = LogLevel.Error, Message = "检查 B 站登录状态失败")]
     private partial void LogLoginStatusCheckFailed(Exception exception);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "加载 B 站用户头像失败")]
-    private partial void LogAvatarLoadFailed(Exception exception);
 }

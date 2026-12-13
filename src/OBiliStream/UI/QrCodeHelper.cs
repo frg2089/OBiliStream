@@ -1,12 +1,14 @@
 using System.Buffers.Text;
 
+using Microsoft.Extensions.Logging;
+
 using Net.Codecrete.QrCodeGenerator;
 
 using OBSharp.Interop.Qt;
 
 namespace OBiliStream.UI;
 
-internal static class QrCodeHelper
+internal static partial class QrCodeHelper
 {
     public static int GetSquareSize(QWidget widget, int horizontalMargin, int reservedHeight)
     {
@@ -24,4 +26,42 @@ internal static class QrCodeHelper
         imageLabel.SetText($"<img width=\"{size}\" height=\"{size}\" src=\"data:image/png;base64,{base64}\" />");
         imageLabel.As<QWidget>().Show();
     }
+
+    public static async Task ShowAvatarAsync(
+        QLabel imageLabel,
+        HttpClient httpClient,
+        string? faceUrl,
+        int size,
+        ILogger logger)
+    {
+        if (string.IsNullOrWhiteSpace(faceUrl))
+        {
+            imageLabel.SetText(string.Empty);
+            imageLabel.As<QWidget>().Hide();
+            return;
+        }
+
+        try
+        {
+            using var response = await httpClient.GetAsync(faceUrl);
+            response.EnsureSuccessStatusCode();
+            string mediaType = response.Content.Headers.ContentType?.MediaType ?? "image/png";
+            if (!mediaType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("响应内容不是图片");
+
+            string base64 = Base64.EncodeToString(await response.Content.ReadAsByteArrayAsync());
+            imageLabel.As<QWidget>().SetFixedHeight(size);
+            imageLabel.SetText($"<div align=\"center\"><img width=\"{size}\" height=\"{size}\" src=\"data:{mediaType};base64,{base64}\" /></div>");
+            imageLabel.As<QWidget>().Show();
+        }
+        catch (Exception ex)
+        {
+            LogAvatarLoadFailed(logger, ex);
+            imageLabel.SetText(string.Empty);
+            imageLabel.As<QWidget>().Hide();
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "加载 B 站用户头像失败")]
+    private static partial void LogAvatarLoadFailed(ILogger logger, Exception exception);
 }
