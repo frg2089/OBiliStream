@@ -57,11 +57,13 @@ public sealed partial class AccountView(BiliApiClient client, ILogger<AccountVie
             var user = await FetchSignInStatusAsync();
             if (user is { IsLogin: true })
             {
+                LogUserSignedIn(user.UserName, user.Mid);
                 _label.SetText($"已登录：{user.UserName}（UID {user.Mid}）");
                 await ShowAvatarAsync(user.Face, size);
                 return;
             }
 
+            LogUserNotSignedIn();
             _label.SetText(user is null ? "无法获取登录状态" : "尚未登录");
             await LoginByQrCodeAsync(size);
 
@@ -82,6 +84,7 @@ public sealed partial class AccountView(BiliApiClient client, ILogger<AccountVie
         Debug.Assert(_image is not null);
 
         var result = await client.GenerateQRCodeAsync();
+        LogQrCodeGenerated();
         QrCodeHelper.ShowQrCode(_image, result.Url, size);
         _label.SetText("请使用哔哩哔哩手机 App 扫描二维码登录。");
 
@@ -92,10 +95,12 @@ public sealed partial class AccountView(BiliApiClient client, ILogger<AccountVie
             switch (response.Code)
             {
                 case 0:
+                    LogQrLoginSucceeded();
                     return;
                 case 86101:
                     continue;
                 case 86090:
+                    LogQrCodeScanned();
                     _label.SetText("已扫码，请在手机上确认登录…");
                     continue;
                 default:
@@ -164,6 +169,21 @@ public sealed partial class AccountView(BiliApiClient client, ILogger<AccountVie
         _disposed = true;
         base.Dispose(disposing);
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "已检测到 B 站登录用户：{UserName}（UID {Mid}）")]
+    private partial void LogUserSignedIn(string? userName, long mid);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "当前未登录 B 站账号，准备发起扫码登录")]
+    private partial void LogUserNotSignedIn();
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "已生成 B 站登录二维码")]
+    private partial void LogQrCodeGenerated();
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "登录二维码已扫描，等待手机确认")]
+    private partial void LogQrCodeScanned();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "B 站扫码登录成功")]
+    private partial void LogQrLoginSucceeded();
 
     [LoggerMessage(Level = LogLevel.Error, Message = "登录状态机执行失败")]
     private partial void LogFailed(Exception exception);

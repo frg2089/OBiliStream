@@ -20,12 +20,14 @@ public sealed partial class SettingsWindow(AccountView accountView, ILogger<Sett
 
         _settingsAction = new(ObsFrontend.AddToolsMenuQaction("哔哩哔哩账号设置"), ownsHandle: false);
         _settingsAction.Triggered += OnSettingsTriggered;
+        LogMenuRegistered();
     }
 
     public void Show()
     {
         if (_dialog is null)
         {
+            LogCreatingSettingsWindow();
             nint mainWindow = ObsFrontend.GetMainWindow();
             _parent = mainWindow is 0 ? null : new QWidget(mainWindow, ownsHandle: false);
             _dialog = new(_parent ?? QWidget.Null, QFlags.Zero, ownsHandle: false);
@@ -80,6 +82,12 @@ public sealed partial class SettingsWindow(AccountView accountView, ILogger<Sett
 
         GC.SuppressFinalize(this);
     }
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "已注册 B 站账号设置菜单项")]
+    private partial void LogMenuRegistered();
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "正在创建 B 站账号设置窗口")]
+    private partial void LogCreatingSettingsWindow();
 
     [LoggerMessage(Level = LogLevel.Error, Message = "打开 B 站账号设置窗口失败")]
     private partial void LogSettingsWindowFailed(Exception exception);

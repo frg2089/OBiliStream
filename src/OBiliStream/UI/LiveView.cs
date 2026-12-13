@@ -68,6 +68,7 @@ public sealed partial class LiveView(
 
         if (room is null)
         {
+            LogRoomInfoUnavailable();
             _label.SetText("尚未开播；请先登录 B 站账号，并确保账号已开通直播间。");
             _button.As<QWidget>().SetEnabled(false);
             return;
@@ -76,6 +77,7 @@ public sealed partial class LiveView(
         _roomId = room.RoomId;
         _areaId = room.AreaId;
         _living = room.LiveStatus is LiveStatus.Living;
+        LogRoomStatusRefreshed(_roomId, _areaId, _living);
         _button.As<QAbstractButton>().SetText(_living ? "结束直播" : "开始直播");
         _button.As<QWidget>().SetEnabled(true);
         _label.SetText(_living ? "直播中" : "尚未开播");
@@ -94,6 +96,7 @@ public sealed partial class LiveView(
         {
             if (_living)
             {
+                LogStoppingLive(_roomId);
                 _label.SetText("正在关播…");
                 streaming.Stop();
                 await client.StopLiveAsync(_roomId);
@@ -101,12 +104,14 @@ public sealed partial class LiveView(
                 _living = false;
                 _label.SetText("尚未开播");
                 _button.As<QAbstractButton>().SetText("开始直播");
+                LogLiveStopped(_roomId);
             }
             else
             {
                 if (_roomId <= 0 || _areaId <= 0)
                     throw new InvalidOperationException("请先登录 B 站账号，并确保账号已开通直播间。");
 
+                LogStartingLive(_roomId, _areaId);
                 _label.SetText("正在开播…");
                 var result = await client.StartLiveAsync(_roomId, _areaId);
                 biliLiveStarted = true;
@@ -121,10 +126,12 @@ public sealed partial class LiveView(
                 _living = true;
                 _label.SetText("直播中");
                 _button.As<QAbstractButton>().SetText("结束直播");
+                LogLiveStarted(_roomId);
             }
         }
         catch (BiliApiResultException ex) when (ex.Code is 60024 or 60043)
         {
+            LogFaceAuthenticationRequired(ex.Code);
             ShowFaceAuthentication(ex);
         }
         catch (Exception ex)
@@ -217,6 +224,27 @@ public sealed partial class LiveView(
         _disposed = true;
         base.Dispose(disposing);
     }
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "未获取到 B 站直播间信息")]
+    private partial void LogRoomInfoUnavailable();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "已刷新直播间状态（房间：{RoomId}，分区：{AreaId}，直播中：{Living}）")]
+    private partial void LogRoomStatusRefreshed(long roomId, long areaId, bool living);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "正在开启 B 站直播（房间：{RoomId}，分区：{AreaId}）")]
+    private partial void LogStartingLive(long roomId, long areaId);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "B 站直播已开启（房间：{RoomId}）")]
+    private partial void LogLiveStarted(long roomId);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "正在关闭 B 站直播（房间：{RoomId}）")]
+    private partial void LogStoppingLive(long roomId);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "B 站直播已关闭（房间：{RoomId}）")]
+    private partial void LogLiveStopped(long roomId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "B 站开播需要人脸认证（错误码：{Code}）")]
+    private partial void LogFaceAuthenticationRequired(long code);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "OBS 推流启动失败后回滚 B 站开播状态失败")]
     private partial void LogLiveStartRollbackFailed(Exception exception);

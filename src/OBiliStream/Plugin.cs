@@ -40,9 +40,11 @@ public sealed partial class OBiliStreamPlugin(
     public bool Load()
     {
         _unloaded = false;
+        LogPluginLoading();
         accountView.LoggedIn += OnLoggedIn;
         settingsWindow.RegisterMenu();
         liveDock.Register();
+        LogPluginLoaded();
         return true;
     }
 
@@ -56,9 +58,11 @@ public sealed partial class OBiliStreamPlugin(
             return;
 
         _unloaded = true;
+        LogPluginUnloading();
         accountView.LoggedIn -= OnLoggedIn;
         liveDock.Dispose();
         settingsWindow.Dispose();
+        LogPluginUnloaded();
     }
 
     public void Dispose()
@@ -67,7 +71,11 @@ public sealed partial class OBiliStreamPlugin(
         GC.SuppressFinalize(this);
     }
 
-    private void OnLoggedIn() => _ = RefreshLiveStatusAsync();
+    private void OnLoggedIn()
+    {
+        LogLoggedInRefreshingLiveStatus();
+        _ = RefreshLiveStatusAsync();
+    }
 
     private async Task RefreshLiveStatusAsync()
     {
@@ -80,6 +88,21 @@ public sealed partial class OBiliStreamPlugin(
             LogLiveStatusRefreshFailed(ex);
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "正在加载 OBiliStream 插件")]
+    private partial void LogPluginLoading();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "OBiliStream 插件加载完成")]
+    private partial void LogPluginLoaded();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "正在卸载 OBiliStream 插件")]
+    private partial void LogPluginUnloading();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "OBiliStream 插件卸载完成")]
+    private partial void LogPluginUnloaded();
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "收到登录成功事件，正在刷新直播间状态")]
+    private partial void LogLoggedInRefreshingLiveStatus();
 
     [LoggerMessage(Level = LogLevel.Error, Message = "登录后刷新直播间状态失败")]
     private partial void LogLiveStatusRefreshFailed(Exception exception);
