@@ -3,26 +3,20 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 using OBiliStream.BiliApi;
-using OBiliStream.Pages;
+using OBiliStream.UI;
 
 using OBSharp;
-using OBSharp.Interop.OBS.Frontend;
-using OBSharp.Interop.Qt;
 
 namespace OBiliStream;
 
 public sealed partial class OBiliStreamPlugin(
-    LivePage livePage,
-    AccountPage accountPage,
+    LiveDock liveDock,
+    SettingsWindow settingsWindow,
+    AccountView accountView,
+    LiveView liveView,
     ILogger<OBiliStreamPlugin> logger)
     : IOBSharpPlugin, IDisposable
 {
-    private const string DockId = "OBiliStream.Live";
-
-    private QAction? _settingsAction;
-    private QWidget? _settingsParent;
-    private QDialog? _settingsDialog;
-    private QVBoxLayout? _settingsLayout;
     private bool _unloaded;
 
     public string Name => "哔哩哔哩直播推流";
@@ -30,8 +24,11 @@ public sealed partial class OBiliStreamPlugin(
 
     public static void Initialize(IHostApplicationBuilder builder)
     {
-        builder.Services.AddSingleton<LivePage>();
-        builder.Services.AddSingleton<AccountPage>();
+        builder.Services.AddSingleton<IObsStreamingService, ObsStreamingService>();
+        builder.Services.AddSingleton<AccountView>();
+        builder.Services.AddSingleton<LiveView>();
+        builder.Services.AddSingleton<SettingsWindow>();
+        builder.Services.AddSingleton<LiveDock>();
         builder.Services.AddBiliApiClient();
         builder.Services.PostConfigure<BiliApiClientOptions>(options =>
         {
@@ -43,14 +40,9 @@ public sealed partial class OBiliStreamPlugin(
     public bool Load()
     {
         _unloaded = false;
-        accountPage.LoggedIn += OnLoggedIn;
-
-        _settingsAction = new(ObsFrontend.AddToolsMenuQaction("哔哩哔哩账号设置"), ownsHandle: false);
-        _settingsAction.Triggered += OnSettingsTriggered;
-
-        livePage.Initialize(QWidget.Null);
-        ObsFrontend.AddDockById(DockId, "哔哩哔哩直播", livePage.Widget!.DangerousGetHandle());
-
+        accountView.LoggedIn += OnLoggedIn;
+        settingsWindow.RegisterMenu();
+        liveDock.Register();
         return true;
     }
 
@@ -64,26 +56,16 @@ public sealed partial class OBiliStreamPlugin(
             return;
 
         _unloaded = true;
-        if (_settingsAction is not null)
-        {
-            _settingsAction.Triggered -= OnSettingsTriggered;
-            _settingsAction.SetVisible(false);
-            _settingsAction.Dispose();
-            _settingsAction = null;
-        }
-
-        accountPage.LoggedIn -= OnLoggedIn;
-        ObsFrontend.RemoveDock(DockId);
-
-        _settingsDialog?.Dispose();
-        _settingsDialog = null;
-        _settingsLayout?.Dispose();
-        _settingsLayout = null;
-        _settingsParent?.Dispose();
-        _settingsParent = null;
+        accountView.LoggedIn -= OnLoggedIn;
+        liveDock.Dispose();
+        settingsWindow.Dispose();
     }
 
-    public void Dispose() => Unload();
+    public void Dispose()
+    {
+        Unload();
+        GC.SuppressFinalize(this);
+    }
 
     private void OnLoggedIn() => _ = RefreshLiveStatusAsync();
 
@@ -91,46 +73,13 @@ public sealed partial class OBiliStreamPlugin(
     {
         try
         {
-            await livePage.RefreshStatusAsync();
+            await liveView.RefreshStatusAsync();
         }
         catch (Exception ex)
         {
             LogLiveStatusRefreshFailed(ex);
         }
     }
-
-    private void OnSettingsTriggered(object? sender, QActionTriggeredEventArgs e)
-    {
-        try
-        {
-            if (_settingsDialog is null)
-            {
-                nint mainWindow = ObsFrontend.GetMainWindow();
-                _settingsParent = mainWindow is 0 ? null : new QWidget(mainWindow, ownsHandle: false);
-                _settingsDialog = new(_settingsParent ?? QWidget.Null, QFlags.Zero, ownsHandle: false);
-
-                var widget = _settingsDialog.As<QWidget>();
-                widget.SetWindowTitle("哔哩哔哩账号设置");
-                widget.Resize(480, 320);
-
-                _settingsLayout = new(widget, ownsHandle: false);
-                accountPage.Initialize(widget);
-                _settingsLayout.As<QLayout>().AddWidget(accountPage.Widget!);
-            }
-
-            var dialog = _settingsDialog.As<QWidget>();
-            dialog.Show();
-            dialog.Raise();
-            dialog.ActivateWindow();
-        }
-        catch (Exception ex)
-        {
-            LogSettingsWindowFailed(ex);
-        }
-    }
-
-    [LoggerMessage(Level = LogLevel.Error, Message = "打开 B 站账号设置窗口失败")]
-    private partial void LogSettingsWindowFailed(Exception exception);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "登录后刷新直播间状态失败")]
     private partial void LogLiveStatusRefreshFailed(Exception exception);

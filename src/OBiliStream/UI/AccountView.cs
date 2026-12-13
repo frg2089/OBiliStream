@@ -3,17 +3,15 @@ using System.Diagnostics;
 
 using Microsoft.Extensions.Logging;
 
-using Net.Codecrete.QrCodeGenerator;
-
 using OBiliStream.BiliApi;
 using OBiliStream.BiliApi.Apis;
 using OBiliStream.BiliApi.Models;
 
 using OBSharp.Interop.Qt;
 
-namespace OBiliStream.Pages;
+namespace OBiliStream.UI;
 
-public sealed partial class AccountPage(BiliApiClient client, ILogger<AccountPage> logger) : PageBase
+public sealed partial class AccountView(BiliApiClient client, ILogger<AccountView> logger) : ViewBase
 {
     private const int HorizontalMargin = 24;
     private const int ReservedHeight = 24 + 32;
@@ -24,7 +22,7 @@ public sealed partial class AccountPage(BiliApiClient client, ILogger<AccountPag
     private bool _disposed;
 
     /// <summary>
-    /// 扫码登录成功后触发，用于通知依赖登录状态的页面刷新。
+    /// 扫码登录成功后触发，用于通知依赖登录状态的视图刷新。
     /// </summary>
     public event Action? LoggedIn;
 
@@ -47,22 +45,15 @@ public sealed partial class AccountPage(BiliApiClient client, ILogger<AccountPag
         await StartStatusMachineAsync();
     }
 
-    private int GetImageSize()
-    {
-        Debug.Assert(Widget is not null);
-        int availableWidth = Widget.Width - HorizontalMargin;
-        int availableHeight = Widget.Height - ReservedHeight;
-        return Math.Max(1, Math.Min(availableWidth, availableHeight));
-    }
-
     private async Task StartStatusMachineAsync()
     {
+        Debug.Assert(Widget is not null);
         Debug.Assert(_label is not null);
         Debug.Assert(_image is not null);
 
         try
         {
-            int size = GetImageSize();
+            int size = QrCodeHelper.GetSquareSize(Widget, HorizontalMargin, ReservedHeight);
             var user = await FetchSignInStatusAsync();
             if (user is { IsLogin: true })
             {
@@ -74,7 +65,7 @@ public sealed partial class AccountPage(BiliApiClient client, ILogger<AccountPag
             _label.SetText(user is null ? "无法获取登录状态" : "尚未登录");
             await LoginByQrCodeAsync(size);
 
-            // 登录成功后重新读取用户信息，再通知其他页面。
+            // 登录成功后重新读取用户信息，再通知其他视图。
             await StartStatusMachineAsync();
             LoggedIn?.Invoke();
         }
@@ -91,12 +82,7 @@ public sealed partial class AccountPage(BiliApiClient client, ILogger<AccountPag
         Debug.Assert(_image is not null);
 
         var result = await client.GenerateQRCodeAsync();
-        var qr = QrCode.EncodeText(result.Url, QrCode.Ecc.Medium);
-        int scale = Math.Max(1, size / Math.Max(1, qr.Size + 2));
-        string base64 = Base64.EncodeToString(qr.ToPngBitmap(border: 2, scale: scale));
-        _image.As<QWidget>().SetFixedSize(size, size);
-        _image.SetText($"<img width=\"{size}\" height=\"{size}\" src=\"data:image/png;base64,{base64}\" />");
-        _image.As<QWidget>().Show();
+        QrCodeHelper.ShowQrCode(_image, result.Url, size);
         _label.SetText("请使用哔哩哔哩手机 App 扫描二维码登录。");
 
         while (true)
@@ -162,14 +148,20 @@ public sealed partial class AccountPage(BiliApiClient client, ILogger<AccountPag
 
     protected override void Dispose(bool disposing)
     {
-        if (_disposed || !disposing)
+        if (_disposed)
             return;
 
-        _disposed = true;
-        _image?.Dispose();
-        _label?.Dispose();
-        _layout?.Dispose();
+        if (disposing)
+        {
+            _image?.Dispose();
+            _image = null;
+            _label?.Dispose();
+            _label = null;
+            _layout?.Dispose();
+            _layout = null;
+        }
 
+        _disposed = true;
         base.Dispose(disposing);
     }
 

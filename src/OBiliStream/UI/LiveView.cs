@@ -1,10 +1,7 @@
-using System.Buffers.Text;
 using System.Diagnostics;
 using System.Text.Json;
 
 using Microsoft.Extensions.Logging;
-
-using Net.Codecrete.QrCodeGenerator;
 
 using OBiliStream.BiliApi;
 using OBiliStream.BiliApi.Apis;
@@ -12,9 +9,12 @@ using OBiliStream.BiliApi.Models;
 
 using OBSharp.Interop.Qt;
 
-namespace OBiliStream.Pages;
+namespace OBiliStream.UI;
 
-public sealed partial class LivePage(BiliApiClient client, ILogger<LivePage> logger) : PageBase
+public sealed partial class LiveView(
+    BiliApiClient client,
+    IObsStreamingService streaming,
+    ILogger<LiveView> logger) : ViewBase
 {
     private const int HorizontalMargin = 24;
     private const int ReservedHeight = 96;
@@ -95,7 +95,7 @@ public sealed partial class LivePage(BiliApiClient client, ILogger<LivePage> log
             if (_living)
             {
                 _label.SetText("正在关播…");
-                ObsStreaming.Stop();
+                streaming.Stop();
                 await client.StopLiveAsync(_roomId);
 
                 _living = false;
@@ -116,7 +116,7 @@ public sealed partial class LivePage(BiliApiClient client, ILogger<LivePage> log
                 if (rtmp is null || string.IsNullOrWhiteSpace(rtmp.Address) || string.IsNullOrWhiteSpace(rtmp.Code))
                     throw new InvalidOperationException("B 站未返回有效的推流地址或推流码。");
 
-                ObsStreaming.Start(rtmp.Address, rtmp.Code);
+                streaming.Start(rtmp.Address, rtmp.Code);
 
                 _living = true;
                 _label.SetText("直播中");
@@ -153,9 +153,11 @@ public sealed partial class LivePage(BiliApiClient client, ILogger<LivePage> log
 
     private void ShowFaceAuthentication(BiliApiResultException exception)
     {
+        Debug.Assert(Widget is not null);
         Debug.Assert(_label is not null);
         Debug.Assert(_image is not null);
         Debug.Assert(_button is not null);
+
         try
         {
             var result = exception.ResponseData.Deserialize(BiliJsonSerializerContext.Default.LiveStartLiveData);
@@ -165,13 +167,8 @@ public sealed partial class LivePage(BiliApiClient client, ILogger<LivePage> log
                 return;
             }
 
-            int size = GetImageSize();
-            var qr = QrCode.EncodeText(url, QrCode.Ecc.Medium);
-            int scale = Math.Max(1, size / Math.Max(1, qr.Size + 2));
-            string base64 = Base64.EncodeToString(qr.ToPngBitmap(border: 2, scale: scale));
-            _image.As<QWidget>().SetFixedSize(size, size);
-            _image.SetText($"<img width=\"{size}\" height=\"{size}\" src=\"data:image/png;base64,{base64}\" />");
-            _image.As<QWidget>().Show();
+            int size = QrCodeHelper.GetSquareSize(Widget, HorizontalMargin, ReservedHeight);
+            QrCodeHelper.ShowQrCode(_image, url, size);
             _label.SetText("目标分区需要人脸认证，请使用哔哩哔哩 App 扫码完成认证后重试。");
             _button.As<QAbstractButton>().SetText("开始直播");
         }
@@ -180,14 +177,6 @@ public sealed partial class LivePage(BiliApiClient client, ILogger<LivePage> log
             LogFaceAuthenticationQrParseFailed(parseException);
             _label.SetText($"开播失败：{exception.Message}");
         }
-    }
-
-    private int GetImageSize()
-    {
-        Debug.Assert(Widget is not null);
-        int availableWidth = Widget.Width - HorizontalMargin;
-        int availableHeight = Widget.Height - ReservedHeight;
-        return Math.Max(1, Math.Min(availableWidth, availableHeight));
     }
 
     private async Task<LiveRoomInfoData?> FetchRoomInfoAsync()
@@ -205,19 +194,27 @@ public sealed partial class LivePage(BiliApiClient client, ILogger<LivePage> log
 
     protected override void Dispose(bool disposing)
     {
-        if (_disposed || !disposing)
+        if (_disposed)
             return;
 
-        _disposed = true;
-        if (_button is not null)
+        if (disposing)
         {
-            _button.As<QAbstractButton>().Clicked -= OnButtonClicked;
-            _button.Dispose();
-        }
-        _image?.Dispose();
-        _label?.Dispose();
-        _layout?.Dispose();
+            if (_button is not null)
+            {
+                _button.As<QAbstractButton>().Clicked -= OnButtonClicked;
+                _button.Dispose();
+                _button = null;
+            }
 
+            _image?.Dispose();
+            _image = null;
+            _label?.Dispose();
+            _label = null;
+            _layout?.Dispose();
+            _layout = null;
+        }
+
+        _disposed = true;
         base.Dispose(disposing);
     }
 

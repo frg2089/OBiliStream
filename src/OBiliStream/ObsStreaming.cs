@@ -3,9 +3,15 @@ using OBSharp.Interop.OBS.Frontend;
 
 namespace OBiliStream;
 
-internal static class ObsStreaming
+public interface IObsStreamingService
 {
-    public static void Start(string server, string key)
+    void Start(string server, string key);
+    void Stop();
+}
+
+public sealed class ObsStreamingService : IObsStreamingService
+{
+    public void Start(string server, string key)
     {
         ArgumentException.ThrowIfNullOrEmpty(server);
         ArgumentException.ThrowIfNullOrEmpty(key);
@@ -25,7 +31,7 @@ internal static class ObsStreaming
         ObsFrontend.StreamingStart();
     }
 
-    public static void Stop()
+    public void Stop()
     {
         if (!ObsFrontend.StreamingActive)
             return;
