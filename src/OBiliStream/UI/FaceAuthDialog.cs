@@ -23,7 +23,7 @@ public sealed class FaceAuthDialog : IDisposable
             _dialog = new(_parent ?? QWidget.Null, QFlags.Zero, ownsHandle: false);
 
             var widget = _dialog.As<QWidget>();
-            widget.SetWindowTitle("哔哩哔哩人脸认证");
+            widget.WindowTitle = "哔哩哔哩人脸认证";
             widget.Resize(320, 320);
 
             _layout = new(widget, ownsHandle: false);
@@ -31,10 +31,10 @@ public sealed class FaceAuthDialog : IDisposable
             {
                 WordWrap = true
             };
-            _label.As<QWidget>().SetStyleSheet("font-size: 13px; font-weight: 600; padding: 8px 4px;");
+            _label.As<QWidget>().StyleSheet = "font-size: 13px; font-weight: 600; padding: 8px 4px;";
 
             _image = new(widget, QFlags.Zero, false);
-            _image.As<QWidget>().SetStyleSheet("border-radius: 8px; padding: 4px;");
+            _image.As<QWidget>().StyleSheet = "border-radius: 8px; padding: 4px;";
 
             _layout.As<QLayout>().AddWidget(_label.As<QWidget>());
             _layout.As<QLayout>().AddWidget(_image.As<QWidget>());

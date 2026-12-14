@@ -33,7 +33,7 @@ public sealed partial class SettingsWindow(AccountView accountView, ILogger<Sett
             _dialog = new(_parent ?? QWidget.Null, QFlags.Zero, ownsHandle: false);
 
             var widget = _dialog.As<QWidget>();
-            widget.SetWindowTitle("哔哩哔哩账号设置");
+            widget.WindowTitle = "哔哩哔哩账号设置";
             widget.Resize(480, 320);
 
             _layout = new(widget, ownsHandle: false);

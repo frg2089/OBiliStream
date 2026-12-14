@@ -36,10 +36,10 @@ public sealed partial class AccountView(BiliApiClient client, ILogger<AccountVie
         {
             WordWrap = true
         };
-        _label.As<QWidget>().SetStyleSheet("font-size: 14px; font-weight: 600; padding: 8px 4px;");
+        _label.As<QWidget>().StyleSheet = "font-size: 14px; font-weight: 600; padding: 8px 4px;";
 
         _image = new(Widget, QFlags.Zero, false);
-        _image.As<QWidget>().SetStyleSheet("border-radius: 8px; padding: 4px;");
+        _image.As<QWidget>().StyleSheet = "border-radius: 8px; padding: 4px;";
         _image.As<QWidget>().Hide();
 
         _layout.As<QLayout>().AddWidget(_label.As<QWidget>());
@@ -60,13 +60,13 @@ public sealed partial class AccountView(BiliApiClient client, ILogger<AccountVie
             if (user is { IsLogin: true })
             {
                 LogUserSignedIn(user.UserName, user.Mid);
-                _label.SetText($"已登录：{user.UserName}");
+                _label.Text = $"已登录：{user.UserName}";
                 await QrCodeHelper.ShowAvatarAsync(_image, client.Client, user.Face, AvatarSize, logger);
                 return;
             }
 
             LogUserNotSignedIn();
-            _label.SetText(user is null ? "无法获取登录状态" : "尚未登录");
+            _label.Text = user is null ? "无法获取登录状态" : "尚未登录";
             await LoginByQrCodeAsync(QrCodeSize);
 
             // 登录成功后重新读取用户信息，再通知其他视图。
@@ -76,7 +76,7 @@ public sealed partial class AccountView(BiliApiClient client, ILogger<AccountVie
         catch (Exception ex)
         {
             LogFailed(ex);
-            _label.SetText($"登录失败：{ex.Message}");
+            _label.Text = $"登录失败：{ex.Message}";
         }
     }
 
@@ -88,7 +88,7 @@ public sealed partial class AccountView(BiliApiClient client, ILogger<AccountVie
         var result = await client.GenerateQRCodeAsync();
         LogQrCodeGenerated();
         QrCodeHelper.ShowQrCode(_image, result.Url, size);
-        _label.SetText("请使用哔哩哔哩手机 App 扫描二维码登录。");
+        _label.Text = "请使用哔哩哔哩手机 App 扫描二维码登录。";
 
         while (true)
         {
@@ -103,7 +103,7 @@ public sealed partial class AccountView(BiliApiClient client, ILogger<AccountVie
                     continue;
                 case 86090:
                     LogQrCodeScanned();
-                    _label.SetText("已扫码，请在手机上确认登录…");
+                    _label.Text = "已扫码，请在手机上确认登录…";
                     continue;
                 default:
                     throw new InvalidOperationException(response.Message ?? "二维码登录失败或已过期。");

@@ -23,7 +23,7 @@ internal static partial class QrCodeHelper
         int scale = Math.Max(1, size / Math.Max(1, qr.Size + 2));
         string base64 = Base64.EncodeToString(qr.ToPngBitmap(border: 2, scale: scale));
         imageLabel.As<QWidget>().SetFixedSize(size, size);
-        imageLabel.SetText($"<img width=\"{size}\" height=\"{size}\" src=\"data:image/png;base64,{base64}\" />");
+        imageLabel.Text = $"<img width=\"{size}\" height=\"{size}\" src=\"data:image/png;base64,{base64}\" />";
         imageLabel.As<QWidget>().Show();
     }
 
@@ -36,7 +36,7 @@ internal static partial class QrCodeHelper
     {
         if (string.IsNullOrWhiteSpace(faceUrl))
         {
-            imageLabel.SetText(string.Empty);
+            imageLabel.Text = string.Empty;
             imageLabel.As<QWidget>().Hide();
             return;
         }
@@ -51,13 +51,13 @@ internal static partial class QrCodeHelper
 
             string base64 = Base64.EncodeToString(await response.Content.ReadAsByteArrayAsync());
             imageLabel.As<QWidget>().SetFixedHeight(size);
-            imageLabel.SetText($"<div align=\"center\"><img width=\"{size}\" height=\"{size}\" src=\"data:{mediaType};base64,{base64}\" /></div>");
+            imageLabel.Text = $"<div align=\"center\"><img width=\"{size}\" height=\"{size}\" src=\"data:{mediaType};base64,{base64}\" /></div>";
             imageLabel.As<QWidget>().Show();
         }
         catch (Exception ex)
         {
             LogAvatarLoadFailed(logger, ex);
-            imageLabel.SetText(string.Empty);
+            imageLabel.Text = string.Empty;
             imageLabel.As<QWidget>().Hide();
         }
     }

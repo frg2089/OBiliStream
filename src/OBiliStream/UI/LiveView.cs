@@ -87,30 +87,30 @@ public sealed partial class LiveView(
         _layout = new(Widget, false);
 
         _avatarLabel = new(Widget, QFlags.Zero, false);
-        _avatarLabel.As<QWidget>().SetStyleSheet("border-radius: 6px;");
+        _avatarLabel.As<QWidget>().StyleSheet = "border-radius: 6px;";
         _avatarLabel.As<QWidget>().Hide();
 
         _userLabel = new("未登录", Widget, QFlags.Zero, false)
         {
             WordWrap = true
         };
-        _userLabel.As<QWidget>().SetStyleSheet("font-size: 13px; font-weight: 600; padding: 2px 4px;");
+        _userLabel.As<QWidget>().StyleSheet = "font-size: 13px; font-weight: 600; padding: 2px 4px;";
 
         _areaLabel = new(Widget, QFlags.Zero, false)
         {
             WordWrap = true
         };
-        _areaLabel.As<QWidget>().SetStyleSheet("font-size: 12px; color: #AAAAAA; padding: 2px 4px;");
+        _areaLabel.As<QWidget>().StyleSheet = "font-size: 12px; color: #AAAAAA; padding: 2px 4px;";
         _areaLabel.As<QWidget>().Hide();
 
         _label = new("正在检查直播间状态…", Widget, QFlags.Zero, false)
         {
             WordWrap = true
         };
-        _label.As<QWidget>().SetStyleSheet("font-size: 13px; font-weight: 600; padding: 6px 4px;");
+        _label.As<QWidget>().StyleSheet = "font-size: 13px; font-weight: 600; padding: 6px 4px;";
 
         _button = new("开始直播", Widget, false);
-        _button.As<QWidget>().SetStyleSheet(StartButtonStyle);
+        _button.As<QWidget>().StyleSheet = StartButtonStyle;
         _button.As<QWidget>().SetEnabled(false);
         _button.As<QAbstractButton>().Clicked += OnButtonClicked;
 
@@ -137,12 +137,12 @@ public sealed partial class LiveView(
         var user = await FetchSignInStatusAsync();
         if (user is { IsLogin: true })
         {
-            _userLabel.SetText(user.UserName ?? "已登录");
+            _userLabel.Text = user.UserName ?? "已登录";
             await QrCodeHelper.ShowAvatarAsync(_avatarLabel, client.Client, user.Face, AvatarSize, logger);
         }
         else
         {
-            _userLabel.SetText("未登录");
+            _userLabel.Text = "未登录";
             _avatarLabel.As<QWidget>().Hide();
         }
 
@@ -152,7 +152,7 @@ public sealed partial class LiveView(
         {
             LogRoomInfoUnavailable();
             _areaLabel.As<QWidget>().Hide();
-            _label.SetText("请先登录 B 站账号，并确保账号已开通直播间。");
+            _label.Text = "请先登录 B 站账号，并确保账号已开通直播间。";
             _label.As<QWidget>().Show();
             UpdateActionButton(living: false);
             _button.As<QWidget>().SetEnabled(false);
@@ -162,7 +162,7 @@ public sealed partial class LiveView(
         _roomId = room.RoomId;
         _areaId = room.AreaId;
         _living = room.LiveStatus is LiveStatus.Living;
-        _areaLabel.SetText($"分区：{room.ParentAreaName} / {room.AreaName}");
+        _areaLabel.Text = $"分区：{room.ParentAreaName} / {room.AreaName}";
         _areaLabel.As<QWidget>().Show();
         LogRoomStatusRefreshed(_roomId, _areaId, _living);
         UpdateActionButton(_living);
@@ -182,7 +182,7 @@ public sealed partial class LiveView(
             if (_living)
             {
                 LogStoppingLive(_roomId);
-                _label.SetText("正在关播…");
+                _label.Text = "正在关播…";
                 _label.As<QWidget>().Show();
                 streaming.Stop();
                 await client.StopLiveAsync(_roomId);
@@ -198,7 +198,7 @@ public sealed partial class LiveView(
                     throw new InvalidOperationException("请先登录 B 站账号，并确保账号已开通直播间。");
 
                 LogStartingLive(_roomId, _areaId);
-                _label.SetText("正在开播…");
+                _label.Text = "正在开播…";
                 _label.As<QWidget>().Show();
                 var result = await client.StartLiveAsync(_roomId, _areaId);
                 biliLiveStarted = true;
@@ -236,7 +236,7 @@ public sealed partial class LiveView(
             }
 
             LogFailed(ex);
-            _label.SetText($"操作失败：{ex.Message}");
+            _label.Text = $"操作失败：{ex.Message}";
             _label.As<QWidget>().Show();
             UpdateActionButton(_living);
         }
@@ -256,27 +256,27 @@ public sealed partial class LiveView(
             var result = exception.ResponseData.Deserialize(BiliJsonSerializerContext.Default.LiveStartLiveData);
             if (result?.Qr is not { Length: > 0 } url)
             {
-                _label.SetText($"开播失败：{exception.Message}");
+                _label.Text = $"开播失败：{exception.Message}";
                 return;
             }
 
             faceAuthDialog.Show(url);
-            _label.SetText("目标分区需要人脸认证，请在弹出窗口中扫码完成认证后重试。");
+            _label.Text = "目标分区需要人脸认证，请在弹出窗口中扫码完成认证后重试。";
             _label.As<QWidget>().Show();
             UpdateActionButton(living: false);
         }
         catch (Exception parseException)
         {
             LogFaceAuthenticationQrParseFailed(parseException);
-            _label.SetText($"开播失败：{exception.Message}");
+            _label.Text = $"开播失败：{exception.Message}";
         }
     }
 
     private void UpdateActionButton(bool living)
     {
         Debug.Assert(_button is not null);
-        _button.As<QAbstractButton>().SetText(living ? "结束直播" : "开始直播");
-        _button.As<QWidget>().SetStyleSheet(living ? StopButtonStyle : StartButtonStyle);
+        _button.As<QAbstractButton>().Text = living ? "结束直播" : "开始直播";
+        _button.As<QWidget>().StyleSheet = living ? StopButtonStyle : StartButtonStyle;
     }
 
     private async Task<NavigationUserInfo?> FetchSignInStatusAsync()
