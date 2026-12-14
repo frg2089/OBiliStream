@@ -34,7 +34,7 @@ public sealed partial class SettingsWindow(AccountView accountView, ILogger<Sett
 
             var widget = _dialog.As<QWidget>();
             widget.WindowTitle = "哔哩哔哩账号设置";
-            widget.Resize(480, 320);
+            widget.Resize(340, 320);
 
             _layout = new(widget, ownsHandle: false);
             accountView.Initialize(widget);

@@ -22,8 +22,8 @@ internal static partial class QrCodeHelper
         var qr = QrCode.EncodeText(url, QrCode.Ecc.Medium);
         int scale = Math.Max(1, size / Math.Max(1, qr.Size + 2));
         string base64 = Base64.EncodeToString(qr.ToPngBitmap(border: 2, scale: scale));
-        imageLabel.As<QWidget>().SetFixedSize(size, size);
-        imageLabel.Text = $"<img width=\"{size}\" height=\"{size}\" src=\"data:image/png;base64,{base64}\" />";
+        imageLabel.As<QWidget>().SetFixedHeight(size);
+        imageLabel.Text = $"<div align=\"center\"><img width=\"{size}\" height=\"{size}\" src=\"data:image/png;base64,{base64}\" /></div>";
         imageLabel.As<QWidget>().Show();
     }
 

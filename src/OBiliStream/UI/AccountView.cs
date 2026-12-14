@@ -1,6 +1,7 @@
 using System.Diagnostics;
 
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 using OBiliStream.BiliApi;
 using OBiliStream.BiliApi.Apis;
@@ -10,7 +11,10 @@ using OBSharp.Interop.Qt;
 
 namespace OBiliStream.UI;
 
-public sealed partial class AccountView(BiliApiClient client, ILogger<AccountView> logger) : ViewBase
+public sealed partial class AccountView(
+    BiliApiClient client,
+    IOptions<BiliApiClientOptions> options,
+    ILogger<AccountView> logger) : ViewBase
 {
     private const int AvatarSize = 96;
     private const int QrCodeSize = 200;
@@ -18,6 +22,7 @@ public sealed partial class AccountView(BiliApiClient client, ILogger<AccountVie
     private QVBoxLayout? _layout;
     private QLabel? _label;
     private QLabel? _image;
+    private QPushButton? _logoutButton;
     private bool _disposed;
 
     /// <summary>
@@ -32,18 +37,41 @@ public sealed partial class AccountView(BiliApiClient client, ILogger<AccountVie
 
         Widget = new(parent, QFlags.Zero, false);
         _layout = new(Widget, false);
+        _image = new(Widget, QFlags.Zero, false);
+        _image.As<QWidget>().StyleSheet = "qproperty-alignment: AlignCenter;";
+        _image.As<QWidget>().Hide();
+
         _label = new("正在检查登录状态…", Widget, QFlags.Zero, false)
         {
             WordWrap = true
         };
-        _label.As<QWidget>().StyleSheet = "font-size: 14px; font-weight: 600; padding: 8px 4px;";
+        _label.As<QWidget>().StyleSheet = "qproperty-alignment: AlignCenter; font-size: 14px; font-weight: 600; padding: 8px 12px;";
 
-        _image = new(Widget, QFlags.Zero, false);
-        _image.As<QWidget>().StyleSheet = "border-radius: 8px; padding: 4px;";
-        _image.As<QWidget>().Hide();
+        _logoutButton = new("退出登录", Widget, false);
+        _logoutButton.As<QWidget>().StyleSheet = """
+            QPushButton {
+                background-color: #3A3A3A;
+                color: #FFFFFF;
+                border: none;
+                border-radius: 6px;
+                padding: 8px 16px;
+                font-size: 13px;
+                min-height: 20px;
+            }
+            QPushButton:hover {
+                background-color: #4A4A4A;
+            }
+            QPushButton:disabled {
+                background-color: #2A2A2A;
+                color: #777777;
+            }
+            """;
+        _logoutButton.As<QWidget>().Hide();
+        _logoutButton.As<QAbstractButton>().Clicked += OnLogoutClicked;
 
-        _layout.As<QLayout>().AddWidget(_label.As<QWidget>());
         _layout.As<QLayout>().AddWidget(_image.As<QWidget>());
+        _layout.As<QLayout>().AddWidget(_label.As<QWidget>());
+        _layout.As<QLayout>().AddWidget(_logoutButton.As<QWidget>());
 
         await StartStatusMachineAsync();
     }
@@ -53,6 +81,7 @@ public sealed partial class AccountView(BiliApiClient client, ILogger<AccountVie
         Debug.Assert(Widget is not null);
         Debug.Assert(_label is not null);
         Debug.Assert(_image is not null);
+        Debug.Assert(_logoutButton is not null);
 
         try
         {
@@ -61,11 +90,13 @@ public sealed partial class AccountView(BiliApiClient client, ILogger<AccountVie
             {
                 LogUserSignedIn(user.UserName, user.Mid);
                 _label.Text = $"已登录：{user.UserName}";
+                _logoutButton.As<QWidget>().Show();
                 await QrCodeHelper.ShowAvatarAsync(_image, client.Client, user.Face, AvatarSize, logger);
                 return;
             }
 
             LogUserNotSignedIn();
+            _logoutButton.As<QWidget>().Hide();
             _label.Text = user is null ? "无法获取登录状态" : "尚未登录";
             await LoginByQrCodeAsync(QrCodeSize);
 
@@ -111,6 +142,32 @@ public sealed partial class AccountView(BiliApiClient client, ILogger<AccountVie
         }
     }
 
+    private async void OnLogoutClicked(object? sender, QAbstractButtonClickedEventArgs e)
+    {
+        Debug.Assert(_label is not null);
+        Debug.Assert(_logoutButton is not null);
+
+        _logoutButton.As<QWidget>().Hide();
+        if (options.Value.CookieFile is { Length: > 0 } cookieFile && File.Exists(cookieFile))
+        {
+            File.Delete(cookieFile);
+            LogCookieFileDeleted(cookieFile);
+        }
+
+        _label.Text = "已退出登录，请使用哔哩哔哩手机 App 扫描二维码登录。";
+        try
+        {
+            await LoginByQrCodeAsync(QrCodeSize);
+            await StartStatusMachineAsync();
+            LoggedIn?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            LogFailed(ex);
+            _label.Text = $"登录失败：{ex.Message}";
+        }
+    }
+
     private async Task<NavigationUserInfo?> FetchSignInStatusAsync()
     {
         try
@@ -131,6 +188,13 @@ public sealed partial class AccountView(BiliApiClient client, ILogger<AccountVie
 
         if (disposing)
         {
+            if (_logoutButton is not null)
+            {
+                _logoutButton.As<QAbstractButton>().Clicked -= OnLogoutClicked;
+                _logoutButton.Dispose();
+                _logoutButton = null;
+            }
+
             _image?.Dispose();
             _image = null;
             _label?.Dispose();
@@ -157,6 +221,9 @@ public sealed partial class AccountView(BiliApiClient client, ILogger<AccountVie
 
     [LoggerMessage(Level = LogLevel.Information, Message = "B 站扫码登录成功")]
     private partial void LogQrLoginSucceeded();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "已删除本地 Cookie 文件：{CookieFile}")]
+    private partial void LogCookieFileDeleted(string cookieFile);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "登录状态机执行失败")]
     private partial void LogFailed(Exception exception);

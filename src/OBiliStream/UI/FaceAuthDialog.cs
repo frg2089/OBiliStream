@@ -36,7 +36,7 @@ public sealed class FaceAuthDialog : IDisposable
             _label.As<QWidget>().StyleSheet = "font-size: 13px; font-weight: 600; padding: 8px 4px;";
 
             _image = new(widget, QFlags.Zero, false);
-            _image.As<QWidget>().StyleSheet = "border-radius: 8px; padding: 4px;";
+            _image.As<QWidget>().StyleSheet = "qproperty-alignment: AlignCenter;";
 
             _layout.As<QLayout>().AddWidget(_label.As<QWidget>());
             _layout.As<QLayout>().AddWidget(_image.As<QWidget>());
