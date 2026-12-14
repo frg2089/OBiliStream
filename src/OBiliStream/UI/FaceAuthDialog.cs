@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 using OBSharp.Interop.OBS.Frontend;
 using OBSharp.Interop.Qt;
 
@@ -40,7 +42,8 @@ public sealed class FaceAuthDialog : IDisposable
             _layout.As<QLayout>().AddWidget(_image.As<QWidget>());
         }
 
-        QrCodeHelper.ShowQrCode(_image!, url, QrCodeSize);
+        Debug.Assert(_image is not null);
+        QrCodeHelper.ShowQrCode(_image, url, QrCodeSize);
 
         var dialogWidget = _dialog.As<QWidget>();
         dialogWidget.Show();

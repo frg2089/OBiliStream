@@ -15,6 +15,7 @@ public sealed partial class LiveView(
     BiliApiClient client,
     IObsStreamingService streaming,
     FaceAuthDialog faceAuthDialog,
+    RoomEditDialog roomEditDialog,
     ILogger<LiveView> logger) : ViewBase
 {
     private const int AvatarSize = 48;
@@ -68,12 +69,16 @@ public sealed partial class LiveView(
     private QVBoxLayout? _layout;
     private QLabel? _avatarLabel;
     private QLabel? _userLabel;
+    private QLabel? _titleLabel;
     private QLabel? _areaLabel;
     private QLabel? _label;
     private QPushButton? _button;
+    private QPushButton? _editButton;
 
     private long _roomId;
+    private long _parentAreaId;
     private long _areaId;
+    private string _title = string.Empty;
     private bool _living;
     private bool _disposed;
 
@@ -96,6 +101,13 @@ public sealed partial class LiveView(
         };
         _userLabel.As<QWidget>().StyleSheet = "font-size: 13px; font-weight: 600; padding: 2px 4px;";
 
+        _titleLabel = new(Widget, QFlags.Zero, false)
+        {
+            WordWrap = true
+        };
+        _titleLabel.As<QWidget>().StyleSheet = "font-size: 13px; padding: 2px 4px;";
+        _titleLabel.As<QWidget>().Hide();
+
         _areaLabel = new(Widget, QFlags.Zero, false)
         {
             WordWrap = true
@@ -114,11 +126,36 @@ public sealed partial class LiveView(
         _button.As<QWidget>().SetEnabled(false);
         _button.As<QAbstractButton>().Clicked += OnButtonClicked;
 
+        _editButton = new("编辑标题 / 分区", Widget, false);
+        _editButton.As<QWidget>().StyleSheet = """
+            QPushButton {
+                background-color: #3A3A3A;
+                color: #FFFFFF;
+                border: none;
+                border-radius: 6px;
+                padding: 6px 12px;
+                font-size: 12px;
+                min-height: 18px;
+            }
+            QPushButton:hover {
+                background-color: #4A4A4A;
+            }
+            QPushButton:disabled {
+                background-color: #2A2A2A;
+                color: #777777;
+            }
+            """;
+        _editButton.As<QWidget>().SetEnabled(false);
+        _editButton.As<QAbstractButton>().Clicked += OnEditButtonClicked;
+        roomEditDialog.RoomUpdated += OnRoomUpdated;
+
         _layout.As<QLayout>().AddWidget(_avatarLabel.As<QWidget>());
         _layout.As<QLayout>().AddWidget(_userLabel.As<QWidget>());
+        _layout.As<QLayout>().AddWidget(_titleLabel.As<QWidget>());
         _layout.As<QLayout>().AddWidget(_areaLabel.As<QWidget>());
         _layout.As<QLayout>().AddWidget(_label.As<QWidget>());
         _layout.As<QLayout>().AddWidget(_button.As<QWidget>());
+        _layout.As<QLayout>().AddWidget(_editButton.As<QWidget>());
 
         await RefreshStatusAsync();
     }
@@ -130,9 +167,11 @@ public sealed partial class LiveView(
     {
         Debug.Assert(_avatarLabel is not null);
         Debug.Assert(_userLabel is not null);
+        Debug.Assert(_titleLabel is not null);
         Debug.Assert(_areaLabel is not null);
         Debug.Assert(_label is not null);
         Debug.Assert(_button is not null);
+        Debug.Assert(_editButton is not null);
 
         var user = await FetchSignInStatusAsync();
         if (user is { IsLogin: true })
@@ -151,24 +190,36 @@ public sealed partial class LiveView(
         if (room is null)
         {
             LogRoomInfoUnavailable();
+            _titleLabel.As<QWidget>().Hide();
             _areaLabel.As<QWidget>().Hide();
             _label.Text = "请先登录 B 站账号，并确保账号已开通直播间。";
             _label.As<QWidget>().Show();
             UpdateActionButton(living: false);
             _button.As<QWidget>().SetEnabled(false);
+            _editButton.As<QWidget>().SetEnabled(false);
             return;
         }
 
         _roomId = room.RoomId;
+        _parentAreaId = room.ParentAreaId;
         _areaId = room.AreaId;
+        _title = room.Title;
         _living = room.LiveStatus is LiveStatus.Living;
+        _titleLabel.Text = $"标题：{room.Title}";
+        _titleLabel.As<QWidget>().Show();
         _areaLabel.Text = $"分区：{room.ParentAreaName} / {room.AreaName}";
         _areaLabel.As<QWidget>().Show();
         LogRoomStatusRefreshed(_roomId, _areaId, _living);
         UpdateActionButton(_living);
         _button.As<QWidget>().SetEnabled(true);
+        _editButton.As<QWidget>().SetEnabled(true);
         _label.As<QWidget>().Hide();
     }
+
+    private void OnEditButtonClicked(object? sender, QAbstractButtonClickedEventArgs e)
+        => roomEditDialog.Show(_roomId, _title, _parentAreaId, _areaId);
+
+    private void OnRoomUpdated() => _ = RefreshStatusAsync();
 
     private async void OnButtonClicked(object? sender, QAbstractButtonClickedEventArgs e)
     {
@@ -312,6 +363,15 @@ public sealed partial class LiveView(
 
         if (disposing)
         {
+            roomEditDialog.RoomUpdated -= OnRoomUpdated;
+
+            if (_editButton is not null)
+            {
+                _editButton.As<QAbstractButton>().Clicked -= OnEditButtonClicked;
+                _editButton.Dispose();
+                _editButton = null;
+            }
+
             if (_button is not null)
             {
                 _button.As<QAbstractButton>().Clicked -= OnButtonClicked;
@@ -321,6 +381,8 @@ public sealed partial class LiveView(
 
             _areaLabel?.Dispose();
             _areaLabel = null;
+            _titleLabel?.Dispose();
+            _titleLabel = null;
             _userLabel?.Dispose();
             _userLabel = null;
             _avatarLabel?.Dispose();

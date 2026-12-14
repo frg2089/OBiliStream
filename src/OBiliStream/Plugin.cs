@@ -28,6 +28,7 @@ public sealed partial class OBiliStreamPlugin(
         builder.Services.AddSingleton<AccountView>();
         builder.Services.AddSingleton<LiveView>();
         builder.Services.AddSingleton<FaceAuthDialog>();
+        builder.Services.AddSingleton<RoomEditDialog>();
         builder.Services.AddSingleton<SettingsWindow>();
         builder.Services.AddSingleton<LiveDock>();
         builder.Services.AddBiliApiClient();

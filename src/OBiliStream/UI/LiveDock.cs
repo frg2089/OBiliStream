@@ -18,7 +18,7 @@ public sealed partial class LiveDock(LiveView liveView, ILogger<LiveDock> logger
             return;
 
         liveView.Initialize(QWidget.Null);
-        ObsFrontend.AddDockById(DockId, "哔哩哔哩直播", liveView.Widget!.DangerousGetHandle());
+        ObsFrontend.AddDockById(DockId, "哔哩哔哩直播", liveView.Widget.DangerousGetHandle());
         _registered = true;
         LogDockRegistered(DockId);
     }
