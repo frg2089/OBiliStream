@@ -89,5 +89,45 @@ public static class BiliLiveUserApi
                     ("ruid", anchorUid)),
                 BiliJsonSerializerContext.Default.IReadOnlyDictionaryStringObject,
                 cancellationToken);
+
+        /// <summary>
+        /// 获取直播 APP 电池任务进度。
+        /// </summary>
+        /// <param name="cancellationToken">取消标记。</param>
+        public Task<LiveUserTaskProgress> GetUserTaskProgressAsync(CancellationToken cancellationToken = default)
+            => client.GetAsync(
+                $"{BiliApiHosts.Live}/xlive/app-ucenter/v1/userTask/GetUserTaskProgress",
+                BiliJsonSerializerContext.Default.LiveUserTaskProgress,
+                cancellationToken);
+
+        /// <summary>
+        /// 领取直播 APP 电池任务奖励。
+        /// </summary>
+        /// <param name="targetId">可任意直播房间号。</param>
+        /// <param name="rewardIndex">任务 id（"0"：每日任务；"1"~"3"：每周任务 id）。</param>
+        /// <param name="accessKey">APP 登录 Token。</param>
+        /// <param name="appkey">APPKey。</param>
+        /// <param name="sign">APP 签名。</param>
+        /// <param name="ts">时间戳，单位秒。</param>
+        /// <param name="cancellationToken">取消标记。</param>
+        public Task<LiveUserTaskReceiveRewardsResult> ReceiveUserTaskRewardsAsync(
+            long targetId,
+            string rewardIndex,
+            string accessKey,
+            string appkey,
+            string sign,
+            long ts,
+            CancellationToken cancellationToken = default)
+            => client.PostFormAsync(
+                $"{BiliApiHosts.Live}/xlive/app-ucenter/v1/userTask/UserTaskReceiveRewards".WithQuery(
+                    ("access_key", accessKey),
+                    ("appkey", appkey),
+                    ("reward_index", rewardIndex),
+                    ("sign", sign),
+                    ("target_id", targetId),
+                    ("ts", ts)),
+                [],
+                BiliJsonSerializerContext.Default.LiveUserTaskReceiveRewardsResult,
+                cancellationToken);
     }
 }
